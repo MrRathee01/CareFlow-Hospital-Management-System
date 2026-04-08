@@ -1,0 +1,289 @@
+Milestones for Hospital Management System -V2
+Modern Application Development II
+Project: Hospital Management System V2 (MAD-II)
+
+The project is divided into 0th milestone, Core Requirements ( 8 Milestones ) and Recommended Functionalities & Optional Enhancements ( 2 Milestones ).
+All core milestones can be completed in any order.
+Recommended and optional enhancements should only be started after the core milestones are done.
+Each milestone includes a Git commit message. When completed, use the provided commit message and push your updates to GitHub.
+
+
+ Milestone 0: GitHub Repository Setup (Mandatory) Deadline:10/03/2026
+✅ Expected Time: 1 day
+📊 Completion Progress: 5%
+
+Create a private GitHub repository.
+Add README.md with a short project description.
+Add .gitignore for Python, Flask, Vue, SQLite, Redis cache files. (not compulsory).
+Commit and push initial setup to the repository.
+Refer to the git tracker document to add MADII-cs2006 as your collaborator, so that we can track your project.
+Github Adding Collaborator Video: Adding Github Collaborator using VSCode and WSL
+This milestone needs to be completed by 10th March 2026.
+Git Commit Message: Milestone-0 HMS-V2 Setup
+
+
+Core Requirements (8 Milestones)
+Milestone: Database Models and Schema Setup
+✅ Expected Time: 5-7 days
+📊 Completion Progress: 15%
+
+Create models for:
+User (role: Admin/Doctor/Patient)
+Doctor (specialization, availability, etc)
+Patient (profile, contact, etc)
+Appointment (doctor_id, patient_id, date, time, status, etc)
+Treatment (appointment_id, diagnosis, prescription, notes, etc)
+Department/Specialization (id, name, description, etc)
+Any other if you need.
+Define relationships (1:n, n:n where required, e.g., Doctor–Patient via Appointment, Appointment–Treatment).
+Ensure Admin user is pre-created programmatically created through a python script/file. ( Using Sqlite query or Sqlalchemy ORM)
+Git Commit Message: Milestone-HMS-V2 DB-Relationship
+
+
+Milestone: Authentication and Role-Based Access(Admin/Doctor/Patient)
+✅ Expected Time: 5 days
+📊 Completion Progress: 10%
+
+Implement authentication using Flask-Security or JWT-based tokens.
+Patients: self-register + login.
+Doctors: login only (added by Admin).
+Admin: predefined login only (no registration).
+Redirect users to role-specific dashboards after login (Admin, Doctor, Patient).
+Git Commit Message: Milestone-HMS-V2 Auth-RBAC
+
+
+Milestone: Admin Dashboard and Management
+✅ Expected Time: 7-9 days
+📊 Completion Progress: 15%
+
+Admin functionalities:
+
+Dashboard: show total patients, doctors, appointments.
+Add and update doctor profiles.
+Search doctors (by name/specialization).
+Search patients (by name/ID/contact).
+View/manage all appointments (upcoming & past).
+Blacklist/remove doctors & patients from the system.
+Git Commit Message: Milestone-HMS-V2 Admin-Dashboard-Management
+
+
+Milestone: Doctor Dashboard & Appointment/Treatment Management
+✅ Expected Time: 7 days
+📊 Completion Progress: 15%
+
+Doctor functionalities:
+
+Dashboard showing upcoming appointments (day/week).
+View list of assigned patients.
+Mark appointment as completed or cancelled.
+Enter diagnosis, prescriptions, notes into patient treatment history.
+Update own availability (next 7 days).
+Access full patient medical history.
+Doctors can receive their login credentials either via email (optional) or directly from the database through the admin.
+Git Commit Message: Milestone-HMS-V2 Doctor-Dashboard-Management
+
+
+Milestone: Patient Dashboard and Appointment System
+✅ Expected Time: 7 days
+📊 Completion Progress: 13%
+
+Patient functionalities:
+
+Register, log in, and update profile.
+View and Search doctors by specialization or name.
+Book, reschedule, or cancel appointments. (Depends on Doctors availability.)
+View upcoming appointments with status.
+View past appointments with diagnosis and prescriptions.
+Git Commit Message: Milestone-HMS-V2 Patient-Dashboard-Management
+
+
+Milestone: Appointment History and Conflict Prevention
+✅ Expected Time: 5-6 days
+📊 Completion Progress: 12%
+
+Store and display complete appointment and treatment history.
+Prevent double booking of doctors at the same time slot.
+Maintain status updates (Booked / Completed / Cancelled).
+Admin and Doctor can view patient treatment records; Patients can view their own records.
+Git Commit Message: Milestone-HMS-V2 Appointment-Treatment
+
+
+Milestone: Backend Jobs - Daily Reminders & Monthly Reports and Triggered Jobs - CSV Export (Celery + Redis)
+✅ Expected Time: 7-8 days
+📊 Completion Progress: 10%
+
+Setup Celery Workers + Beats + Redis server.
+Daily Reminder Job – send reminders (via Email/GChat/SMS) for patients with same-day appointments.
+Monthly Report Job – generate monthly reports for doctors (HTML/PDF) with appointments, treatments, and diagnosis summary.
+User-triggered CSV Export – patients can export treatment history asynchronously; alert sent once job is complete.
+Git Commit Message: Milestone-HMS-V2 Celery-Jobs
+
+
+Milestone : API Performance Optimization & Caching Using Redis Cache
+✅ Expected Time: 3 days
+📊 Completion Progress: 5%
+
+Use Redis caching for API optimization.
+Cache frequently used endpoints (doctor availability, patient search).
+Proper cache expiry and refresh policies.
+Git Commit Message: Milestone-HMS-V2 Redis-Caching
+
+
+Recommended/Optional Enhancements (2 Milestones)
+These milestones are recommended, but not mandatory.
+
+ Milestone: UI/UX Enhancements & PWA Features
+ ✅ Expected Time: 6 days
+
+Improve UI styling using Bootstrap & VueJS.
+
+Make the web app mobile-responsive.
+Implement frontend validation (JavaScript) and backend validation (Flask).
+Add "Add to Home Screen" (PWA like behavior).
+Consistent design across devices.
+Git Commit Message: Milestone-HMS-V2 Responsive-PWA
+
+
+ Milestone: Reports, Charts & Payments
+ ✅ Expected Time: 7 days
+
+Integrate Chart.js for analytics (appointments trends, specialization demand).
+Export monthly activity reports as PDF.
+Dummy payment module for treatments.
+Git Commit Message: Milestone-HMS-V2 Reports-Charts-Payment
+
+
+Final Submission
+Milestone: Final Project Submission
+✅ Expected Time: 2 days
+📊 After Completion Progress: 100%
+
+Submit ZIP with code + 3–5 page report.
+Submit a 3-10 minute demo video (Google Drive with access to anyone with the link).
+Include a video link in the report.
+Include a declaration of AI usage % in the same pdf report (if used or not declaration is mandatory).
+Use this video How to Submit App Dev 1 & 2 Projects | Full Submission Guide + Viva Workflow | IITM BS   on how to submit the app in the portal.
+Git Commit Message: Milestone-HMS-V2 Final-Submission
+
+Tracking Progress
+To track progress, you should:
+
+Use Git commits for each milestone.
+Test functionality after completing each milestone.
+Log issues encountered and their resolutions in a README.md or GitHub Issues section.
+
+Timeline Overview
+Project Completion Overview
+Milestone
+
+Average Time Estimate
+
+Split (%)
+
+Progress (%)
+
+GitHub Setup
+
+1 day
+
+5%
+
+5%
+
+DB Models & Schema
+
+5-7 days
+
+15%
+
+20%
+
+Auth & RBAC
+
+5 days
+
+10%
+
+30%
+
+Admin Dashboard
+
+7-9 days
+
+15%
+
+45%
+
+Doctor Dashboard
+
+7 days
+
+15%
+
+60%
+
+Patient Dashboard
+
+7 days
+
+13%
+
+73%
+
+Appointment & Treatment
+
+5-6 days
+
+12%
+
+85%
+
+Celery Jobs
+
+7-8 days
+
+10%
+
+95%
+
+Redis Caching
+
+3 days
+
+5%
+
+100%
+
+
+Extra Work Overview
+Milestone
+
+Time
+
+Responsive UI/PWA
+
+6 days
+
+Reports, Charts & Payments
+
+7 days
+
+
+Final Submission Overview
+Milestone
+
+Average Time Estimate
+
+Final Project Submission Details
+
+2 days
+
+
+
+Note: 
+
+
+Time estimates are averages. Spend time, as needed, to understand and complete each milestone. Completing Milestone 0 and 8 core requirements are taken for grading in Viva1. After completing the core requirements, there are 2 additional milestones for enhancements. These enhancements are not graded but can be completed for improved functionality or to be considered for the Best Course Project nomination.
+Students can complete the core milestones in any order as per their approach to doing the project. They need not follow the same sequence as they appear in this document.
+Students can have any number of commits in their project repository, but for a milestone to be considered as “complete”, the student must make a commit with the exact same commit message as given at the end of that milestone.
+It is mandatory to push the entire codebase to the GitHub before you submit the code on the viva-portal. 
