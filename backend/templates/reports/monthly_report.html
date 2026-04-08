@@ -1,0 +1,54 @@
+"""Monthly report HTML template for email"""
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+        h1 { color: #1e40af; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
+        h2 { color: #2563eb; }
+        table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+        th { background-color: #2563eb; color: white; padding: 10px; text-align: left; }
+        td { border: 1px solid #e5e7eb; padding: 8px; }
+        tr:nth-child(even) { background-color: #f9fafb; }
+        .stat { display: inline-block; padding: 10px 20px; margin: 5px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; }
+        .footer { margin-top: 30px; color: #6b7280; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🏥 Monthly Activity Report</h1>
+    <h2>{{ doctor_name }} - {{ specialization }}</h2>
+    <p>Period: {{ period }}</p>
+    
+    <div>
+        <span class="stat">Total: {{ total }}</span>
+        <span class="stat">Completed: {{ completed }}</span>
+        <span class="stat">Cancelled: {{ cancelled }}</span>
+    </div>
+    
+    <h3>Appointment Details</h3>
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Date</th>
+            <th>Patient</th>
+            <th>Status</th>
+            <th>Diagnosis</th>
+            <th>Prescription</th>
+        </tr>
+        {% for appt in appointments %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ appt.date }}</td>
+            <td>{{ appt.patient_name }}</td>
+            <td>{{ appt.status }}</td>
+            <td>{{ appt.diagnosis or '-' }}</td>
+            <td>{{ appt.prescription or '-' }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    
+    <div class="footer">
+        <p>This is an automated report from Hospital Management System.</p>
+    </div>
+</body>
+</html>
