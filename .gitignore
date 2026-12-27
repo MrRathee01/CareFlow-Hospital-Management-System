@@ -13,13 +13,16 @@ build/
 
 # Flask
 instance/
+**/instance/
 *.db
 *.sqlite3
 
 # Vue / Node
-frontend/node_modules/
-frontend/dist/
-frontend/.env.local
+node_modules/
+dist/
+**/node_modules/
+**/dist/
+careflow/frontend/.env.local
 
 # Redis
 dump.rdb
@@ -39,14 +42,16 @@ celerybeat.pid
 Thumbs.db
 
 # Exports
-backend/exports/
+**/exports/
 
 # Environment
 .env
 
 # Testing & Coverage
 .coverage
+**/.coverage
 coverage.xml
 .pytest_cache/
-frontend/test-results/
-frontend/playwright-report/
+**/.pytest_cache/
+**/test-results/
+**/playwright-report/
