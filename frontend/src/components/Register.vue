@@ -67,8 +67,8 @@
 <script>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '../api.js'
-import { setAuth } from '../store.js'
+import api from '../api'
+import { setAuth } from '../store'
 
 export default {
   name: 'Register',

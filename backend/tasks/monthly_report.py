@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from utils.cache import acquire_idempotency_key
 from utils.mail import send_email
 import logging
 
@@ -11,20 +12,23 @@ def generate_monthly_report(app):
         from models.appointment import Appointment
         
         today = date.today()
-        first_of_last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
-        last_of_last_month = today.replace(day=1) - timedelta(days=1)
+        period_start = today - timedelta(days=30)
+        period_end = today
         
         doctors = Doctor.query.filter_by(is_blacklisted=False).all()
         
+        sent_count = 0
+        month_key = today.strftime('%Y-%m')
         for doctor in doctors:
+            idem_key = f'idem:monthly_report:{month_key}:{doctor.id}'
+            if not acquire_idempotency_key(idem_key, ttl=86400 * 31):
+                logger.info('Skipping duplicate monthly report for doctor %s', doctor.id)
+                continue
             appointments = Appointment.query.filter(
                 Appointment.doctor_id == doctor.id,
-                Appointment.date >= first_of_last_month,
-                Appointment.date <= last_of_last_month
+                Appointment.date >= period_start,
+                Appointment.date <= period_end
             ).all()
-            
-            if not appointments:
-                continue
             
             completed = [a for a in appointments if a.status == 'Completed']
             cancelled = [a for a in appointments if a.status == 'Cancelled']
@@ -48,7 +52,7 @@ def generate_monthly_report(app):
             <body>
                 <h1>🏥 Monthly Activity Report</h1>
                 <h2>Dr. {doctor.name} - {doctor.specialization}</h2>
-                <p>Report Period: {first_of_last_month.strftime('%B %d')} - {last_of_last_month.strftime('%B %d, %Y')}</p>
+                <p>Report Period: {period_start.strftime('%B %d, %Y')} - {period_end.strftime('%B %d, %Y')}</p>
                 
                 <h3>Summary</h3>
                 <ul>
@@ -89,10 +93,11 @@ def generate_monthly_report(app):
             </html>
             """
             
-            subject = f"📊 Monthly Activity Report - {first_of_last_month.strftime('%B %Y')}"
+            subject = f"📊 Monthly Activity Report - {today.strftime('%B %Y')}"
             body = f"Monthly report for Dr. {doctor.name}. Please view the HTML version for detailed information."
             
             send_email(subject, [doctor.user.email], body, html=html)
-        
-        logger.info(f"Monthly reports generated for {len(doctors)} doctors.")
-        print(f"✅ Monthly reports sent to {len(doctors)} doctors.")
+            sent_count += 1
+
+        logger.info(f"Monthly reports generated for {sent_count} doctors.")
+        return sent_count

@@ -1,21 +1,20 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from extensions import db
+from extensions import db, cache, limiter
+import datetime
 from models.user import User
 from models.patient import Patient
+from schemas import LoginSchema, RegisterSchema, validate_payload
 
 auth_bp = Blueprint('auth', __name__)
 
 @auth_bp.route('/register', methods=['POST'])
+@limiter.limit("10 per minute")
 def register():
     """Patient self-registration"""
-    data = request.get_json()
-    
-    # Validation
-    required = ['username', 'email', 'password', 'name']
-    for field in required:
-        if not data.get(field):
-            return jsonify({'error': f'{field} is required'}), 400
+    data, err = validate_payload(RegisterSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
     
     # Check if username or email already exists
     if User.query.filter_by(username=data['username']).first():
@@ -46,7 +45,7 @@ def register():
     db.session.commit()
     
     # Generate token
-    token = create_access_token(identity=user.id)
+    token = create_access_token(identity=str(user.id))
     
     return jsonify({
         'message': 'Registration successful',
@@ -55,15 +54,15 @@ def register():
     }), 201
 
 @auth_bp.route('/login', methods=['POST'])
+@limiter.limit("10 per minute")
 def login():
     """Login for all roles"""
-    data = request.get_json()
-    
-    username = data.get('username')
-    password = data.get('password')
-    
-    if not username or not password:
-        return jsonify({'error': 'Username and password are required'}), 400
+    data, err = validate_payload(LoginSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
+
+    username = data['username']
+    password = data['password']
     
     user = User.query.filter_by(username=username).first()
     
@@ -79,7 +78,7 @@ def login():
     if user.role == 'patient' and user.patient_profile and user.patient_profile.is_blacklisted:
         return jsonify({'error': 'Your account has been blacklisted. Contact admin.'}), 403
     
-    token = create_access_token(identity=user.id)
+    token = create_access_token(identity=str(user.id))
     
     response = {
         'message': 'Login successful',
@@ -113,3 +112,12 @@ def get_current_user():
         response['profile'] = user.patient_profile.to_dict()
     
     return jsonify(response), 200
+
+@auth_bp.route('/time', methods=['GET'])
+@cache.cached(timeout=30)
+def get_time():
+    """Demonstrate Redis caching by returning current time cached for 30s"""
+    return jsonify({
+        'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'message': 'This time value is cached for 30 seconds. Hit the API again to verify it does not change immediately!'
+    }), 200

@@ -61,8 +61,8 @@
 <script>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import api from '../api.js'
-import { getUser } from '../store.js'
+import api from '../api'
+import { getUser } from '../store'
 
 export default {
   name: 'PatientHistory',

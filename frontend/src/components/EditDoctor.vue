@@ -43,7 +43,11 @@
                 <select v-model="form.department_id" class="form-control form-control-hms">
                   <option value="">Select</option>
                   <option v-for="dept in departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option>
+                  <option value="new">+ Add New Specialization / Dept...</option>
                 </select>
+                <div v-if="form.department_id === 'new'" class="mt-2">
+                  <input v-model="newDepartmentName" type="text" class="form-control form-control-hms" placeholder="Enter new specialization/dept name" required />
+                </div>
               </div>
             </div>
           </div>
@@ -79,7 +83,7 @@
 <script>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'EditDoctor',
@@ -87,6 +91,7 @@ export default {
     const route = useRoute()
     const doctorId = route.params.id
     const form = ref({})
+    const newDepartmentName = ref('')
     const departments = ref([])
     const loading = ref(true)
     const submitting = ref(false)
@@ -100,7 +105,8 @@ export default {
           api.get('/admin/departments')
         ])
         departments.value = deptRes.data
-        const doc = docsRes.data.find(d => d.id == doctorId)
+        const docList = docsRes.data.items ?? docsRes.data
+        const doc = docList.find(d => d.id == doctorId)
         if (doc) {
           form.value = { ...doc }
         }
@@ -116,7 +122,18 @@ export default {
       success.value = ''
       submitting.value = true
       try {
-        await api.put(`/admin/doctors/${doctorId}`, form.value)
+        let finalDeptId = form.value.department_id
+        if (finalDeptId === 'new') {
+          const deptRes = await api.post('/admin/departments', { name: newDepartmentName.value })
+          finalDeptId = deptRes.data.department.id
+          
+          const deptGetRes = await api.get('/admin/departments')
+          departments.value = deptGetRes.data
+        }
+        
+        const dataToSubmit = { ...form.value, department_id: finalDeptId }
+
+        await api.put(`/admin/doctors/${doctorId}`, dataToSubmit)
         success.value = 'Doctor updated successfully!'
       } catch (err) {
         error.value = err.response?.data?.error || 'Update failed'
@@ -126,7 +143,7 @@ export default {
     }
 
     onMounted(loadData)
-    return { form, departments, loading, submitting, error, success, handleSubmit }
+    return { form, newDepartmentName, departments, loading, submitting, error, success, handleSubmit }
   }
 }
 </script>

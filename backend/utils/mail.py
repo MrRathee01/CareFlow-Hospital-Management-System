@@ -4,10 +4,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-def send_email(subject, recipients, body, html=None):
-    """Send email using Flask-Mail (mock by default)"""
+def send_email(subject, recipients, body, html=None, attachments=None):
+    """Send email using Flask-Mail with optional attachments"""
     try:
         msg = Message(subject=subject, recipients=recipients, body=body, html=html)
+        if attachments:
+            for filepath, mimetype in attachments:
+                with open(filepath, 'rb') as f:
+                    import os
+                    msg.attach(os.path.basename(filepath), mimetype, f.read())
         mail.send(msg)
         logger.info(f"📧 Email sent to {recipients}: {subject}")
         print(f"\n{'='*60}")

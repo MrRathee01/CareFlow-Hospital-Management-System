@@ -1,0 +1,122 @@
+openapi: 3.0.0
+info:
+  title: Hospital Management System API
+  description: Core backend API capabilities for HMS V2 including authentication, administrative controls, and patient management.
+  version: 2.0.0
+
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      summary: User login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  user:
+                    type: object
+        '401':
+          description: Unauthorized
+
+  /auth/register:
+    post:
+      summary: Register a new patient
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Registration successful
+
+  /auth/time:
+    get:
+      summary: Get Cached Server Time (Viva Demonstration)
+      description: Returns the current server time but heavily relies on Redis. The result is cached for 30 seconds.
+      security: []
+      responses:
+        '200':
+          description: Successful response containing timestamp
+          
+  /export/csv:
+    get:
+      summary: Trigger CSV treatment history export
+      description: Initiates a Celery worker to asynchronously compile treatment history and alert the patient via email. Defaults to synchronous byte transfer if Celery is disabled.
+      responses:
+        '200':
+          description: Successfully requested
+          
+  /admin/dashboard:
+    get:
+      summary: Get admin dashboard statistics
+      responses:
+        '200':
+          description: Dashboard counts (total doctors, patients, appointments)
+
+  /admin/doctors:
+    get:
+      summary: Retrieve all doctors
+      responses:
+        '200':
+          description: A list of doctors
+    post:
+      summary: Add a new doctor profiling
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                specialization:
+                  type: string
+                email:
+                  type: string
+      responses:
+        '201':
+          description: Doctor added successfully

@@ -63,7 +63,7 @@
 <script>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'BookAppointment',

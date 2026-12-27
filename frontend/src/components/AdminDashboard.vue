@@ -6,6 +6,8 @@
         <p class="welcome-text">Hospital Management Overview</p>
       </div>
       <div class="d-flex gap-2">
+        <button class="btn btn-hms btn-warning-hms" @click="triggerDailyReminders">🔔 Trigger Reminders</button>
+        <button class="btn btn-hms btn-warning-hms" @click="triggerMonthlyReports">📊 Trigger Reports</button>
         <router-link to="/admin/doctors/add" class="btn btn-hms btn-primary-hms">➕ Add Doctor</router-link>
       </div>
     </div>
@@ -74,8 +76,9 @@
                   <td>
                     <div class="btn-group-hms">
                       <router-link :to="`/admin/doctors/${doc.id}/edit`" class="btn btn-hms btn-sm-hms btn-outline-hms">✏️ Edit</router-link>
-                      <button v-if="!doc.is_blacklisted" class="btn btn-hms btn-sm-hms btn-danger-hms" @click="blacklistDoctor(doc.id)">🚫</button>
-                      <button v-else class="btn btn-hms btn-sm-hms btn-success-hms" @click="restoreDoctor(doc.id)">✅</button>
+                      <button v-if="!doc.is_blacklisted" class="btn btn-hms btn-sm-hms btn-danger-hms" title="Blacklist" @click="blacklistDoctor(doc.id)">🚫</button>
+                      <button v-else class="btn btn-hms btn-sm-hms btn-success-hms" title="Restore" @click="restoreDoctor(doc.id)">✅</button>
+                      <button class="btn btn-hms btn-sm-hms btn-danger-hms" style="background:#dc3545; color:white;" title="Delete" @click="hardDeleteDoctor(doc.id)">🗑️</button>
                     </div>
                   </td>
                 </tr>
@@ -118,8 +121,10 @@
                   </td>
                   <td>
                     <div class="btn-group-hms">
-                      <button v-if="!pat.is_blacklisted" class="btn btn-hms btn-sm-hms btn-danger-hms" @click="blacklistPatient(pat.id)">🚫</button>
-                      <button v-else class="btn btn-hms btn-sm-hms btn-success-hms" @click="restorePatient(pat.id)">✅</button>
+                      <router-link :to="`/admin/patients/${pat.id}/edit`" class="btn btn-hms btn-sm-hms btn-outline-hms">✏️ Edit</router-link>
+                      <button v-if="!pat.is_blacklisted" class="btn btn-hms btn-sm-hms btn-danger-hms" title="Blacklist" @click="blacklistPatient(pat.id)">🚫</button>
+                      <button v-else class="btn btn-hms btn-sm-hms btn-success-hms" title="Restore" @click="restorePatient(pat.id)">✅</button>
+                      <button class="btn btn-hms btn-sm-hms btn-danger-hms" style="background:#dc3545; color:white;" title="Delete" @click="hardDeletePatient(pat.id)">🗑️</button>
                     </div>
                   </td>
                 </tr>
@@ -146,7 +151,7 @@
             <table class="table-hms">
               <thead>
                 <tr>
-                  <th>#</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th>
+                  <th>#</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,8 +164,15 @@
                   <td>
                     <span class="badge-status" :class="`badge-${appt.status.toLowerCase()}`">{{ appt.status }}</span>
                   </td>
+                  <td>
+                    <div class="btn-group-hms">
+                      <button v-if="appt.status === 'Booked'" class="btn btn-hms btn-sm-hms btn-success-hms" @click="updateAppointmentStatus(appt.id, 'Completed')">✅</button>
+                      <button v-if="appt.status === 'Booked'" class="btn btn-hms btn-sm-hms btn-warning-hms" @click="updateAppointmentStatus(appt.id, 'Cancelled')">❌</button>
+                      <button class="btn btn-hms btn-sm-hms btn-danger-hms" style="background:#dc3545; color:white;" @click="deleteAppointment(appt.id)">🗑️</button>
+                    </div>
+                  </td>
                 </tr>
-                <tr v-if="!appointments.length"><td colspan="6"><div class="empty-state"><p>No appointments</p></div></td></tr>
+                <tr v-if="!appointments.length"><td colspan="7"><div class="empty-state"><p>No appointments</p></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -172,7 +184,7 @@
 
 <script>
 import { ref, onMounted } from 'vue'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'AdminDashboard',
@@ -196,9 +208,9 @@ export default {
           api.get('/admin/appointments')
         ])
         stats.value = statsRes.data
-        doctors.value = docsRes.data
-        patients.value = patsRes.data
-        appointments.value = apptsRes.data
+        doctors.value = docsRes.data.items ?? docsRes.data
+        patients.value = patsRes.data.items ?? patsRes.data
+        appointments.value = apptsRes.data.items ?? apptsRes.data
       } catch (err) {
         console.error(err)
       } finally {
@@ -208,17 +220,17 @@ export default {
 
     async function searchDoctors() {
       const res = await api.get('/admin/doctors', { params: { search: doctorSearch.value } })
-      doctors.value = res.data
+      doctors.value = res.data.items ?? res.data
     }
 
     async function searchPatients() {
       const res = await api.get('/admin/patients', { params: { search: patientSearch.value } })
-      patients.value = res.data
+      patients.value = res.data.items ?? res.data
     }
 
     async function loadAppointments() {
       const res = await api.get('/admin/appointments', { params: { status: apptFilter.value } })
-      appointments.value = res.data
+      appointments.value = res.data.items ?? res.data
     }
 
     async function blacklistDoctor(id) {
@@ -245,13 +257,62 @@ export default {
       await loadAll()
     }
 
+    async function hardDeleteDoctor(id) {
+      if (confirm('Permanently delete this doctor? This action cannot be undone.')) {
+        await api.delete(`/admin/doctors/${id}/hard`)
+        await loadAll()
+      }
+    }
+
+    async function hardDeletePatient(id) {
+      if (confirm('Permanently delete this patient? This action cannot be undone.')) {
+        await api.delete(`/admin/patients/${id}/hard`)
+        await loadAll()
+      }
+    }
+
+    async function updateAppointmentStatus(id, status) {
+      if (confirm(`Mark appointment as ${status}?`)) {
+        await api.put(`/admin/appointments/${id}/status`, { status })
+        await loadAppointments()
+      }
+    }
+
+    async function deleteAppointment(id) {
+      if (confirm('Permanently delete this appointment?')) {
+        await api.delete(`/admin/appointments/${id}`)
+        await loadAppointments()
+        await loadAll() // stats update
+      }
+    }
+
+    async function triggerDailyReminders() {
+      try {
+        const res = await api.post('/admin/trigger/reminders')
+        alert(res.data.message)
+      } catch (err) {
+        alert('Failed to trigger daily reminders.')
+      }
+    }
+
+    async function triggerMonthlyReports() {
+      try {
+        const res = await api.post('/admin/trigger/reports')
+        alert(res.data.message)
+      } catch (err) {
+        alert('Failed to trigger monthly reports.')
+      }
+    }
+
     onMounted(loadAll)
 
     return {
       loading, stats, doctors, patients, appointments,
       doctorSearch, patientSearch, apptFilter,
       searchDoctors, searchPatients, loadAppointments,
-      blacklistDoctor, restoreDoctor, blacklistPatient, restorePatient
+      blacklistDoctor, restoreDoctor, blacklistPatient, restorePatient,
+      hardDeleteDoctor, hardDeletePatient, updateAppointmentStatus, deleteAppointment,
+      triggerDailyReminders, triggerMonthlyReports
     }
   }
 }

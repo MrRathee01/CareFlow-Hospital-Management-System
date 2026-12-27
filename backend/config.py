@@ -1,15 +1,22 @@
 import os
+import secrets
 
 class Config:
     BASE_DIR = os.path.abspath(os.path.dirname(__file__))
     
-    # Database
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'hms.db')
+    # Database (PostgreSQL in production/Docker, SQLite fallback for local dev)
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        'DATABASE_URL',
+        'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'hms.db')
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_pre_ping': True,
+    }
     
-    # JWT
-    JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'super-secret-jwt-key-change-in-production')
-    JWT_ACCESS_TOKEN_EXPIRES = 86400  # 24 hours in seconds
+    # JWT (ephemeral random key if env var unset in local dev; no hardcoded secret)
+    JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY') or secrets.token_hex(32)
+    JWT_ACCESS_TOKEN_EXPIRES = int(os.environ.get('JWT_ACCESS_TOKEN_EXPIRES', 86400))  # 24 hours
     
     # Redis
     REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
@@ -27,8 +34,7 @@ class Config:
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD', None)
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'hms@hospital.com')
     
-    # For mock email: suppress sending and print to console
-    MAIL_SUPPRESS_SEND = True
+    MAIL_SUPPRESS_SEND = False
     
     # Export directory
     EXPORT_DIR = os.path.join(BASE_DIR, 'exports')

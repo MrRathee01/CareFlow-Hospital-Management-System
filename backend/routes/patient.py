@@ -1,14 +1,17 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from extensions import db
+from sqlalchemy.exc import IntegrityError
+from extensions import db, limiter
 from models.user import User
 from models.doctor import Doctor
 from models.patient import Patient
 from models.department import Department
 from models.appointment import Appointment
 from models.availability import Availability
+from schemas import BookAppointmentSchema, RescheduleAppointmentSchema, validate_payload
 from utils.decorators import patient_required
 from utils.cache import cache_get, cache_set, cache_delete_pattern
+from utils.pagination import paginate_query
 from datetime import date, timedelta, datetime
 
 patient_bp = Blueprint('patient', __name__)
@@ -129,8 +132,7 @@ def search_doctors():
     if department_id:
         query = query.filter_by(department_id=int(department_id))
     
-    doctors = query.all()
-    return jsonify([d.to_dict() for d in doctors]), 200
+    return jsonify(paginate_query(query.order_by(Doctor.id)))
 
 @patient_bp.route('/doctors/<int:doctor_id>', methods=['GET'])
 @patient_required
@@ -174,30 +176,27 @@ def list_appointments():
     if status:
         query = query.filter_by(status=status)
     
-    appointments = query.order_by(Appointment.date.desc(), Appointment.time.desc()).all()
-    return jsonify([a.to_dict() for a in appointments]), 200
+    return jsonify(paginate_query(query.order_by(Appointment.date.desc(), Appointment.time.desc()))), 200
 
 @patient_bp.route('/appointments', methods=['POST'])
 @patient_required
+@limiter.limit("20 per minute")
 def book_appointment():
     """Book a new appointment"""
     user_id = get_jwt_identity()
     patient = User.query.get(user_id).patient_profile
-    
-    data = request.get_json()
-    
-    doctor_id = data.get('doctor_id')
-    appt_date = data.get('date')
-    appt_time = data.get('time')
-    
-    if not all([doctor_id, appt_date, appt_time]):
-        return jsonify({'error': 'doctor_id, date, and time are required'}), 400
-    
+
+    data, err = validate_payload(BookAppointmentSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
+
+    doctor_id = data['doctor_id']
+    appt_date_obj = data['date']
+    appt_time = data['time']
+
     doctor = Doctor.query.get(doctor_id)
     if not doctor or doctor.is_blacklisted:
         return jsonify({'error': 'Doctor not found or unavailable'}), 404
-    
-    appt_date_obj = datetime.strptime(appt_date, '%Y-%m-%d').date()
     
     if appt_date_obj < date.today():
         return jsonify({'error': 'Cannot book appointment in the past'}), 400
@@ -237,8 +236,12 @@ def book_appointment():
         notes=data.get('notes', '')
     )
     db.session.add(appointment)
-    db.session.commit()
-    
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'error': 'Doctor already has an appointment at this time'}), 409
+
     cache_delete_pattern('admin:*')
     
     return jsonify({'message': 'Appointment booked', 'appointment': appointment.to_dict()}), 201
@@ -257,14 +260,12 @@ def reschedule_appointment(appointment_id):
     if appointment.status != 'Booked':
         return jsonify({'error': 'Can only reschedule booked appointments'}), 400
     
-    data = request.get_json()
-    new_date = data.get('date')
-    new_time = data.get('time')
-    
-    if not new_date or not new_time:
-        return jsonify({'error': 'date and time are required'}), 400
-    
-    new_date_obj = datetime.strptime(new_date, '%Y-%m-%d').date()
+    data, err = validate_payload(RescheduleAppointmentSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
+
+    new_date_obj = data['date']
+    new_time = data['time']
     
     if new_date_obj < date.today():
         return jsonify({'error': 'Cannot reschedule to a past date'}), 400
@@ -292,8 +293,12 @@ def reschedule_appointment(appointment_id):
     
     appointment.date = new_date_obj
     appointment.time = new_time
-    db.session.commit()
-    
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({'error': 'Doctor already has an appointment at this time'}), 409
+
     cache_delete_pattern('admin:*')
     
     return jsonify({'message': 'Appointment rescheduled', 'appointment': appointment.to_dict()}), 200

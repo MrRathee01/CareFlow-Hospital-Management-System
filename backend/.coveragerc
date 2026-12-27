@@ -1,0 +1,11 @@
+[run]
+source = .
+omit =
+    venv/*
+    tests/*
+    migrations/*
+    scripts/*
+    seed.py
+    add_columns.py
+    get_schema.py
+    migrate_appointments.py

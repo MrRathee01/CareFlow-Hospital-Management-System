@@ -1,12 +1,13 @@
 import { reactive } from 'vue'
+import type { AuthState, Profile, User } from './types'
 
-const state = reactive({
-  user: JSON.parse(localStorage.getItem('user') || 'null'),
+const state = reactive<AuthState>({
+  user: JSON.parse(localStorage.getItem('user') || 'null') as User | null,
   token: localStorage.getItem('token') || null,
-  profile: JSON.parse(localStorage.getItem('profile') || 'null')
+  profile: JSON.parse(localStorage.getItem('profile') || 'null') as Profile | null,
 })
 
-export function setAuth(user, token, profile = null) {
+export function setAuth(user: User, token: string, profile: Profile | null = null): void {
   state.user = user
   state.token = token
   state.profile = profile
@@ -17,7 +18,7 @@ export function setAuth(user, token, profile = null) {
   }
 }
 
-export function logout() {
+export function logout(): void {
   state.user = null
   state.token = null
   state.profile = null
@@ -26,18 +27,18 @@ export function logout() {
   localStorage.removeItem('profile')
 }
 
-export function getUser() {
+export function getUser(): User | null {
   return state.user
 }
 
-export function getToken() {
+export function getToken(): string | null {
   return state.token
 }
 
-export function getProfile() {
+export function getProfile(): Profile | null {
   return state.profile
 }
 
-export function getState() {
+export function getState(): AuthState {
   return state
 }

@@ -32,13 +32,6 @@
         <span class="text-muted">Don't have an account? </span>
         <router-link to="/register" class="text-primary-hms fw-600">Register as Patient</router-link>
       </div>
-
-      <div class="mt-3 p-2 bg-primary-light" style="border-radius: 0.5rem; font-size: 0.8rem;">
-        <p class="fw-600 mb-1">Demo Credentials:</p>
-        <p class="mb-0"><strong>Admin:</strong> admin / admin123</p>
-        <p class="mb-0"><strong>Doctor:</strong> dr.smith / doctor123</p>
-        <p class="mb-0"><strong>Patient:</strong> john / patient123</p>
-      </div>
     </div>
   </div>
 </template>
@@ -46,8 +39,8 @@
 <script>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api from '../api.js'
-import { setAuth } from '../store.js'
+import api from '../api'
+import { setAuth } from '../store'
 
 export default {
   name: 'Login',

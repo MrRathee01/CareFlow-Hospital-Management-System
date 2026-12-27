@@ -54,17 +54,16 @@ def generate_csv_export_task(app, user_id):
                     treatment.next_visit.isoformat() if treatment and treatment.next_visit else ''
                 ])
         
-        # Send notification email
+        # Send notification email with CSV attached
         subject = "✅ Your CSV Export is Ready"
         body = (
             f"Dear {patient.name},\n\n"
-            f"Your treatment history CSV has been generated.\n"
+            f"Your treatment history CSV has been generated and is attached to this email.\n"
             f"File: {filename}\n"
             f"Records: {len(appointments)}\n\n"
-            f"You can download it from your dashboard.\n\n"
             f"Best regards,\nHospital Management System"
         )
-        send_email(subject, [user.email], body)
+        send_email(subject, [user.email], body, attachments=[(filepath, 'text/csv')])
         
         logger.info(f"CSV export completed for patient {patient.id}: {filename}")
         print(f"✅ CSV export completed: {filepath}")

@@ -8,8 +8,26 @@ from models.appointment import Appointment
 from models.department import Department
 from utils.decorators import admin_required
 from utils.cache import cache_get, cache_set, cache_delete_pattern
+from utils.pagination import paginate_query
+from schemas import AddDoctorSchema, validate_payload
 
 admin_bp = Blueprint('admin', __name__)
+
+@admin_bp.route('/trigger/reminders', methods=['POST'])
+@admin_required
+def trigger_reminders():
+    from tasks.daily_reminder import send_daily_reminders
+    from flask import current_app
+    send_daily_reminders(current_app._get_current_object())
+    return jsonify({"message": "Daily reminders triggered successfully!"}), 200
+
+@admin_bp.route('/trigger/reports', methods=['POST'])
+@admin_required
+def trigger_reports():
+    from tasks.monthly_report import generate_monthly_report
+    from flask import current_app
+    generate_monthly_report(current_app._get_current_object())
+    return jsonify({"message": "Monthly reports triggered successfully!"}), 200
 
 @admin_bp.route('/dashboard', methods=['GET'])
 @admin_required
@@ -49,19 +67,15 @@ def list_doctors():
             )
         )
     
-    doctors = query.all()
-    return jsonify([d.to_dict() for d in doctors]), 200
+    return jsonify(paginate_query(query.order_by(Doctor.id))), 200
 
 @admin_bp.route('/doctors', methods=['POST'])
 @admin_required
 def add_doctor():
     """Add a new doctor (creates User + Doctor profile)"""
-    data = request.get_json()
-    
-    required = ['username', 'email', 'password', 'name', 'specialization']
-    for field in required:
-        if not data.get(field):
-            return jsonify({'error': f'{field} is required'}), 400
+    data, err = validate_payload(AddDoctorSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
     
     if User.query.filter_by(username=data['username']).first():
         return jsonify({'error': 'Username already exists'}), 409
@@ -163,6 +177,30 @@ def restore_doctor(doctor_id):
     
     return jsonify({'message': 'Doctor restored'}), 200
 
+@admin_bp.route('/doctors/<int:doctor_id>/hard', methods=['DELETE'])
+@admin_required
+def hard_delete_doctor(doctor_id):
+    """Permanently delete a doctor and preserve appointments"""
+    doctor = Doctor.query.get(doctor_id)
+    if not doctor:
+        return jsonify({'error': 'Doctor not found'}), 404
+    
+    # Preserve appointment history
+    for appt in doctor.appointments:
+        appt.archived_doctor_name = doctor.name
+        appt.doctor_id = None
+        
+    for avail in doctor.availabilities:
+        db.session.delete(avail)
+        
+    user = doctor.user
+    db.session.delete(user) # Cascades to Doctor, Availability
+    db.session.commit()
+    
+    cache_delete_pattern('doctors:*')
+    cache_delete_pattern('admin:*')
+    return jsonify({'message': 'Doctor deleted permanently'}), 200
+
 # ─── Patient Management ──────────────────────────────────────
 
 @admin_bp.route('/patients', methods=['GET'])
@@ -181,8 +219,7 @@ def list_patients():
             )
         )
     
-    patients = query.all()
-    return jsonify([p.to_dict() for p in patients]), 200
+    return jsonify(paginate_query(query.order_by(Patient.id))), 200
 
 @admin_bp.route('/patients/<int:patient_id>', methods=['PUT'])
 @admin_required
@@ -242,6 +279,26 @@ def restore_patient(patient_id):
     
     return jsonify({'message': 'Patient restored'}), 200
 
+@admin_bp.route('/patients/<int:patient_id>/hard', methods=['DELETE'])
+@admin_required
+def hard_delete_patient(patient_id):
+    """Permanently delete a patient and preserve appointments"""
+    patient = Patient.query.get(patient_id)
+    if not patient:
+        return jsonify({'error': 'Patient not found'}), 404
+    
+    # Preserve appointment history
+    for appt in patient.appointments:
+        appt.archived_patient_name = patient.name
+        appt.patient_id = None
+        
+    user = patient.user
+    db.session.delete(user)
+    db.session.commit()
+    
+    cache_delete_pattern('admin:*')
+    return jsonify({'message': 'Patient deleted permanently'}), 200
+
 # ─── Appointment Management ──────────────────────────────────
 
 @admin_bp.route('/appointments', methods=['GET'])
@@ -254,8 +311,35 @@ def list_appointments():
     if status:
         query = query.filter_by(status=status)
     
-    appointments = query.all()
-    return jsonify([a.to_dict() for a in appointments]), 200
+    return jsonify(paginate_query(query)), 200
+
+@admin_bp.route('/appointments/<int:appointment_id>/status', methods=['PUT'])
+@admin_required
+def update_appointment_status(appointment_id):
+    """Admin update appointment status"""
+    appt = Appointment.query.get(appointment_id)
+    if not appt:
+        return jsonify({'error': 'Appointment not found'}), 404
+        
+    data = request.get_json()
+    if 'status' in data:
+        appt.status = data['status']
+    db.session.commit()
+    cache_delete_pattern('admin:*')
+    return jsonify({'message': 'Appointment status updated'}), 200
+
+@admin_bp.route('/appointments/<int:appointment_id>', methods=['DELETE'])
+@admin_required
+def delete_appointment(appointment_id):
+    """Admin delete appointment"""
+    appt = Appointment.query.get(appointment_id)
+    if not appt:
+        return jsonify({'error': 'Appointment not found'}), 404
+        
+    db.session.delete(appt)
+    db.session.commit()
+    cache_delete_pattern('admin:*')
+    return jsonify({'message': 'Appointment deleted'}), 200
 
 # ─── Department Management ───────────────────────────────────
 

@@ -72,8 +72,8 @@ def export_csv_async():
     user_id = get_jwt_identity()
     
     try:
-        from tasks.csv_export import generate_csv_export
-        task = generate_csv_export.delay(user_id)
+        from app import celery
+        task = celery.send_task('tasks.generate_csv_export', args=[user_id])
         return jsonify({
             'message': 'CSV export started. You will be notified when complete.',
             'task_id': task.id

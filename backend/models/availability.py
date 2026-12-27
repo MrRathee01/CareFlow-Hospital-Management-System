@@ -11,6 +11,7 @@ class Availability(db.Model):
     
     __table_args__ = (
         db.UniqueConstraint('doctor_id', 'date', name='uq_doctor_date'),
+        db.Index('ix_availabilities_doctor_date', 'doctor_id', 'date'),
     )
     
     def to_dict(self):

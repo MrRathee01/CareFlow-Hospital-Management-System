@@ -7,7 +7,7 @@
 
 <script>
 import Navbar from './components/Navbar.vue'
-import { getState } from './store.js'
+import { getState } from './store'
 
 export default {
   name: 'App',

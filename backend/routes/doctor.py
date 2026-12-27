@@ -9,6 +9,8 @@ from models.treatment import Treatment
 from models.availability import Availability
 from utils.decorators import doctor_required
 from utils.cache import cache_delete_pattern
+from utils.pagination import paginate_query
+from schemas import SetAvailabilitySchema, TreatmentSchema, validate_payload
 from datetime import date, timedelta, datetime
 
 doctor_bp = Blueprint('doctor', __name__)
@@ -71,8 +73,7 @@ def list_appointments():
     elif period == 'week':
         query = query.filter(Appointment.date >= today, Appointment.date <= today + timedelta(days=7))
     
-    appointments = query.order_by(Appointment.date.desc(), Appointment.time.desc()).all()
-    return jsonify([a.to_dict() for a in appointments]), 200
+    return jsonify(paginate_query(query.order_by(Appointment.date.desc(), Appointment.time.desc()))), 200
 
 @doctor_bp.route('/appointments/<int:appointment_id>/status', methods=['PUT'])
 @doctor_required
@@ -112,8 +113,8 @@ def list_patients():
         Appointment.doctor_id == doctor.id
     ).distinct().all()
     
-    patients = Patient.query.filter(Patient.id.in_([p[0] for p in patient_ids])).all()
-    return jsonify([p.to_dict() for p in patients]), 200
+    patients_query = Patient.query.filter(Patient.id.in_([p[0] for p in patient_ids])).order_by(Patient.id)
+    return jsonify(paginate_query(patients_query)), 200
 
 @doctor_bp.route('/patients/<int:patient_id>/history', methods=['GET'])
 @doctor_required
@@ -126,9 +127,8 @@ def patient_history(patient_id):
     if not patient:
         return jsonify({'error': 'Patient not found'}), 404
     
-    # Get all appointments between this doctor and patient
+    # Get all appointments for this patient (from any doctor) to allow complete diagnosis history
     appointments = Appointment.query.filter(
-        Appointment.doctor_id == doctor.id,
         Appointment.patient_id == patient_id
     ).order_by(Appointment.date.desc()).all()
     
@@ -144,8 +144,11 @@ def add_treatment():
     user_id = get_jwt_identity()
     doctor = User.query.get(user_id).doctor_profile
     
-    data = request.get_json()
-    appointment_id = data.get('appointment_id')
+    data, err = validate_payload(TreatmentSchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
+
+    appointment_id = data['appointment_id']
     
     appointment = Appointment.query.get(appointment_id)
     if not appointment or appointment.doctor_id != doctor.id:
@@ -155,12 +158,7 @@ def add_treatment():
     if appointment.treatment:
         return jsonify({'error': 'Treatment already exists for this appointment. Use PUT to update.'}), 409
     
-    next_visit = None
-    if data.get('next_visit'):
-        try:
-            next_visit = datetime.strptime(data['next_visit'], '%Y-%m-%d').date()
-        except ValueError:
-            return jsonify({'error': 'Invalid date format for next_visit. Use YYYY-MM-DD'}), 400
+    next_visit = data.get('next_visit')
     
     treatment = Treatment(
         appointment_id=appointment_id,
@@ -238,13 +236,16 @@ def set_availability():
     user_id = get_jwt_identity()
     doctor = User.query.get(user_id).doctor_profile
     
-    data = request.get_json()
-    slots = data.get('slots', [])
-    
+    data, err = validate_payload(SetAvailabilitySchema, request.get_json(silent=True))
+    if err:
+        return jsonify(err), err['status']
+
+    slots = data['slots']
+
     today = date.today()
-    
+
     for slot in slots:
-        slot_date = datetime.strptime(slot['date'], '%Y-%m-%d').date()
+        slot_date = slot['date']
         
         if slot_date < today:
             continue

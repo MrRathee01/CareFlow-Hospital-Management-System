@@ -119,7 +119,7 @@
 
 <script>
 import { ref, onMounted } from 'vue'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'DoctorDashboard',
@@ -140,7 +140,8 @@ export default {
         assignedPatients.value = res.data.assigned_patients
 
         const pastRes = await api.get('/doctor/appointments', { params: { status: '' } })
-        pastAppointments.value = pastRes.data.filter(a => a.status !== 'Booked')
+        const pastList = pastRes.data.items ?? pastRes.data
+        pastAppointments.value = pastList.filter(a => a.status !== 'Booked')
       } catch (err) {
         console.error(err)
       } finally {

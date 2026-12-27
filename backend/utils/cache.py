@@ -41,3 +41,24 @@ def cache_delete_pattern(pattern):
             redis_client.delete(*keys)
     except Exception:
         pass
+
+
+_local_idempotency_keys = set()
+
+
+def acquire_idempotency_key(key, ttl=86400):
+    """Atomically acquire an idempotency key; returns True if newly acquired, False if already sent."""
+    if redis_client is not None:
+        try:
+            return bool(redis_client.set(key, '1', nx=True, ex=ttl))
+        except Exception:
+            pass
+    if key in _local_idempotency_keys:
+        return False
+    _local_idempotency_keys.add(key)
+    return True
+
+
+def reset_local_idempotency_keys():
+    """Clear in-memory idempotency keys (used in tests)."""
+    _local_idempotency_keys.clear()

@@ -83,7 +83,7 @@
 
 <script>
 import { ref, onMounted } from 'vue'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'EditProfile',

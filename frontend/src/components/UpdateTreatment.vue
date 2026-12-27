@@ -54,7 +54,7 @@
 <script>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import api from '../api.js'
+import api from '../api'
 
 export default {
   name: 'UpdateTreatment',

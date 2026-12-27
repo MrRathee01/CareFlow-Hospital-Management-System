@@ -117,8 +117,8 @@
 
 <script>
 import { ref, onMounted } from 'vue'
-import api from '../api.js'
-import { getToken } from '../store.js'
+import api from '../api'
+import { getToken } from '../store'
 
 export default {
   name: 'PatientDashboard',
@@ -154,7 +154,7 @@ export default {
       }
       try {
         const res = await api.get('/patient/doctors', { params: { search: searchQuery.value } })
-        searchResults.value = res.data
+        searchResults.value = res.data.items ?? res.data
       } catch (err) {
         console.error(err)
       }
@@ -172,23 +172,14 @@ export default {
       }
     }
 
-    function exportCSV() {
-      const token = getToken()
-      window.open(`http://localhost:5000/api/export/csv?token=${token}`, '_blank')
-      // Alternative: use fetch with auth header
-      api.get('/export/csv', { responseType: 'blob' }).then(res => {
-        const url = window.URL.createObjectURL(new Blob([res.data]))
-        const link = document.createElement('a')
-        link.href = url
-        link.setAttribute('download', 'treatment_history.csv')
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-        msg.value = 'CSV downloaded!'
-        setTimeout(() => msg.value = '', 3000)
-      }).catch(err => {
+    async function exportCSV() {
+      try {
+        const res = await api.post('/export/csv/async')
+        msg.value = res.data.message
+        setTimeout(() => msg.value = '', 5000)
+      } catch (err) {
         alert('CSV export failed. ' + (err.response?.data?.error || ''))
-      })
+      }
     }
 
     onMounted(loadDashboard)

@@ -43,3 +43,10 @@ backend/exports/
 
 # Environment
 .env
+
+# Testing & Coverage
+.coverage
+coverage.xml
+.pytest_cache/
+frontend/test-results/
+frontend/playwright-report/
