@@ -47,6 +47,7 @@ flowchart LR
 Prerequisites: **Docker** & **Docker Compose**
 
 ```bash
+cd careflow
 docker compose up --build
 ```
 
@@ -70,7 +71,7 @@ Prerequisites: **Python 3.10+**, **Node.js 18+**, and **Redis** (optional; falls
 
 #### Backend
 ```bash
-cd backend
+cd careflow/backend
 python -m venv venv
 venv\Scripts\activate          # Windows (macOS/Linux: source venv/bin/activate)
 pip install -r requirements.txt
@@ -81,7 +82,7 @@ python app.py                  # Run Flask server on http://localhost:5000
 
 #### Frontend
 ```bash
-cd frontend
+cd careflow/frontend
 npm install
 npm run typecheck              # Run vue-tsc --noEmit
 npm run dev                    # Run Vite dev server on http://localhost:5173
@@ -89,7 +90,7 @@ npm run dev                    # Run Vite dev server on http://localhost:5173
 
 #### Celery Worker & Beat (Optional for local async jobs)
 ```bash
-cd backend
+cd careflow/backend
 celery -A app.celery worker --loglevel=info
 celery -A app.celery beat --loglevel=info
 ```
@@ -97,12 +98,12 @@ celery -A app.celery beat --loglevel=info
 #### Running Tests & Benchmarks
 ```bash
 # Backend unit, integration, concurrency & permission tests
-cd backend
+cd careflow/backend
 pytest --cov=. --cov-report=term-missing
 python scripts/benchmark.py
 
 # Frontend TypeScript check, build & Playwright E2E smoke test
-cd frontend
+cd careflow/frontend
 npm run typecheck && npm run build
 npm run test:e2e
 ```
