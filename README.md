@@ -146,5 +146,4 @@ npm run test:e2e
 
 ## 6. Known Limits
 
-- **No live cloud deployment URL yet:** The stack is containerized with Docker Compose and verified locally, but not yet deployed to a hosted environment (e.g., Render/Railway/VPS).
 - **Single-tenant scope:** Designed for a single hospital/clinic instance (no multi-tenant isolation or payment/billing integration).
